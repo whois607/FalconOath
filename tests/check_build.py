@@ -23,7 +23,7 @@ T.ok(snap["format"] == build.FORMAT and snap["version"] == meta["version"], "for
 T.ok(len(snap["dtc"]) == meta["counts"]["dtc"] == snap["counts"]["dtc"] == 1195, "counts agree (1,195)")
 T.ok(snap["dtc_cols"] == build.DTC_COLS and all(len(x) == len(build.DTC_COLS) for x in snap["dtc"]),
      "every row has every column")
-T.ok([m[0] for m in snap["models"]] == ["BA", "BF", "FG", "FGX"] and snap["models"][3][4] == "FG",
+T.ok([m[0] for m in snap["models"]] == ["AU", "BA", "BF", "FG", "FGX"] and snap["models"][4][4] == "FG",
      "models in order; FG X reads FG")
 T.ok(len(f.read_bytes()) < 200_000, f"small: {len(f.read_bytes()):,} bytes gzipped")
 

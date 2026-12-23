@@ -144,7 +144,7 @@ async function pumpUploads() {
 }
 const ADD = { file: null, folder: null, error: "", brochure: false };
 route("/addmanual", { tab: "manuals", back: true, title: () => "Add a manual" }, r => {
-  if (!ADD.folder) ADD.folder = ({ BA: "BA", BF: "BF", FG: "FG", FGX: "FGX" })[model()] || "General";
+  if (!ADD.folder) ADD.folder = ({ AU: "AU", BA: "BA", BF: "BF", FG: "FG", FGX: "FGX" })[model()] || "General";
   if (r.q.brochure === "1") ADD.brochure = true;
   const f = ADD.file;
   return `<div class="card"><h2>Add a PDF manual</h2>
@@ -265,7 +265,7 @@ function libraryListHtml(m) {
 }
 function emptyLibraryHtml() {
   return `<div class="card"><h2>No manuals yet</h2>
-    <p class="sub">Put your own PDF manuals on the laptop, in <b>falcon-app\\manuals\\</b>, in the folder for the model: <b>BA</b>, <b>BF</b>, <b>FG</b>, <b>FGX</b> or <b>General</b>.
+    <p class="sub">Put your own PDF manuals on the laptop, in <b>falcon-app\\manuals\\</b>, in the folder for the model: <b>AU</b>, <b>BA</b>, <b>BF</b>, <b>FG</b>, <b>FGX</b> or <b>General</b>.
       Press <b>M</b> in the FalconOath window on the laptop to open that folder. They're read within a few seconds and searchable here, even with no signal.</p>
     <p class="sub">Or send one from this device:</p><a class="btn primary" href="#/addmanual">Add a manual</a></div>`;
 }

@@ -1,6 +1,6 @@
 # FalconOath (falcon-app/)
 
-Offline Falcon app for BA, BF, FG and FG X. The laptop (Python + SQLite)
+Offline Falcon app for AU, BA, BF, FG and FG X. The laptop (Python + SQLite)
 builds the data. One web app (`falconoath/app/`) runs on both the phone and
 the laptop, and syncs over Tailscale using the VPA pattern. PLAN.md has the
 architecture, the tables and the build order. NOTES.md has the history and
@@ -69,8 +69,16 @@ the phone checklist.
 * **Code only in git (the GitHub repo is public).** `data/`, `output/`,
   `samples/`, `manuals/` and `tools/dtc_archive.py` are gitignored. They hold
   forum and Ford content, your PDFs and friends' cars. The app ships code only.
-* **No scraping.** `tools/dtc_archive.py` is kept for reference and is never
-  run. `dtc.db` is a fixed source.
+* **No scraping by Claude.** `tools/dtc_archive.py` is never run by Claude,
+  even if asked: the site's robots.txt shuts AI agents out by name. Luke may
+  run it himself (`Get AU codes.bat`, gitignored). `dtc.db` is a fixed source.
+* **Fault code sources:** `data/sources/dtc.db` (BA, BF, FG) and any
+  `dtc-<name>.db` beside it (the same table; the AU's). Each file owns its own
+  rows: a newer copy replaces only what that file gave.
+* **The AU has no manual yet**, so everything built in for it is research:
+  saved AU Falcon SPUD Project pages (`data/sources/spud/`, GPL v2), read by
+  `data/sources/make_au.py`, each entry with a `url` to its page. Only
+  noted, never factory. When Luke adds an AU manual, cite its pages instead.
 * Australian dates on screen (DD/MM/YYYY). Australian spelling.
 
 ## Commands
@@ -89,7 +97,9 @@ Python: `%LOCALAPPDATA%\Programs\Python\Python312\python.exe -X utf8` (needs `py
     python -m falconoath cars       cars and their scans
     python -m falconoath trims      trims and facts read from your brochures (manuals/<model>/Brochures)
     python -m falconoath reference  what's built in (data/sources/reference.json), and any page it can't link
-    python data/sources/make_reference.py   rewrite reference.json (edit the entries in it first)
+    python data/sources/make_reference.py   rewrite reference.json (edit the entries in it first; takes in make_au.py's)
+    python data/sources/make_au.py          rewrite dtc-au-spud.db from the saved pages, then: import-dtc
+    python -m falconoath import-dtc         dtc.db and every dtc-*.db (backup first; unchanged files skipped)
     python -m falconoath apply      apply data/inbox/ by hand (serve does it by itself)
     python -m falconoath library    read new PDFs in manuals/ and update the copy (serve does it by itself)
     python -m falconoath import-log FILE... --car ID   (or --new-car NAME --model FG)

@@ -62,12 +62,17 @@ def cmd_init(a) -> int:
 
 
 def cmd_import_dtc(a) -> int:
+    """dtc.db, then every dtc-*.db beside it (or just --source FILE)."""
     from . import dtc_import
-    r = dtc_import.import_dtc(a.source)
+    return max([_import_one(dtc_import, s) for s in ([a.source] if a.source else [None, *dtc_import.extras()])])
+
+
+def _import_one(dtc_import, src) -> int:
+    r = dtc_import.import_dtc(src)
     if r["skipped"]:
-        print(f"DTC source unchanged ({r['reason']}); {r['rows']} rows in falcon.db.")
+        print(f"DTC source unchanged ({r['file']}: {r['reason']}); {r['rows']} rows in falcon.db.")
     else:
-        print(f"Imported {r['added']} DTC rows (replaced {r['replaced']}). "
+        print(f"Imported {r['added']} DTC rows from {r['file']} (replaced {r['replaced']}). "
               f"Backup: {r['backup'] or 'none (new database)'}")
         if r["unknown_models"]:
             print("  skipped rows for unknown models:", ", ".join(r["unknown_models"]))
@@ -619,7 +624,7 @@ def cmd_prices(a) -> int:
     except Exception as e:                       # VPA busy or changed: keep the last averages
         print(f"Couldn't read VPA's prices ({type(e).__name__}: {e}); kept the last ones.")
         return 1
-    print(f"Prices from VPA: {s['cars']:,} Falcons (BA-FG X), {s['first'] or '-'} to {s['last'] or '-'}, read in {s['read_secs']} s"
+    print(f"Prices from VPA: {s['cars']:,} Falcons (AU-FG X), {s['first'] or '-'} to {s['last'] or '-'}, read in {s['read_secs']} s"
           + "".join(f"; {m} median ${d['median']:,}" for m, d in s["models"].items()), flush=True)
     r = build.build()
     if r["written"] and not a.quiet:
@@ -682,7 +687,7 @@ def cmd_reference(a) -> int:
         print(f"{m:<4} {len(t)} trim(s), {sum(f.values())} fact(s) ({', '.join(f'{n} {k}' for k, n in sorted(f.items()))}), {sp} spec(s)")
     rows = r["trims"] + r["facts"] + r["specs"] + r["notes"]
     lost = sum(1 for x in rows if not x.get("research") and not x.get("doc_sha"))
-    res = sum(1 for x in r["facts"] if x.get("research"))
+    res = sum(1 for x in rows if x.get("research"))
     print(f"{res} research note(s), never shown as factory." + (f" {lost} cite a PDF that isn't in the library." if lost else
           " Every other entry links to its page."))
     return 0
@@ -783,7 +788,7 @@ def main(argv=None) -> int:
     g = p.add_mutually_exclusive_group()
     g.add_argument("--car", help="the car's id (see: cars)")
     g.add_argument("--new-car", metavar="NICKNAME")
-    p.add_argument("--model", choices=["BA", "BF", "FG", "FGX"])
+    p.add_argument("--model", choices=["AU", "BA", "BF", "FG", "FGX"])
     p.add_argument("--year", type=int)
     p.add_argument("--vin")
     p.add_argument("--kind", choices=["mine", "other", "ad"], default="mine")
@@ -808,7 +813,7 @@ def main(argv=None) -> int:
     g = p.add_mutually_exclusive_group()
     g.add_argument("--car", help="the car's id (see: cars)")
     g.add_argument("--new-car", metavar="NICKNAME", help="make a new car for these scans")
-    p.add_argument("--model", choices=["BA", "BF", "FG", "FGX"])
+    p.add_argument("--model", choices=["AU", "BA", "BF", "FG", "FGX"])
     p.add_argument("--year", type=int)
     p.add_argument("--vin")
     p.add_argument("--kind", choices=["mine", "other", "ad"], default="mine")

@@ -1,6 +1,6 @@
 # FalconOath
 
-An offline app for BA, BF, FG and FG X Falcons, on the laptop and the phone:
+An offline app for AU, BA, BF, FG and FG X Falcons, on the laptop and the phone:
 fault code lookup, FORScan fault scans explained per car, and your own PDF
 manuals searchable page by page. The laptop keeps the data; the phone syncs
 over Tailscale and works with no signal. See PLAN.md for what comes next.
@@ -81,7 +81,7 @@ those PIDs when there is one.
 ## Prices (from VPA)
 
 If VPA (the price tracker) sits beside this folder, FalconOath reads its
-Falcon listings, read-only, and works out overall averages: for BA, BF, FG
+Falcon listings, read-only, and works out overall averages: for AU, BA, BF, FG
 and FG X, then by series and trim, the median asking price, the typical
 range (the middle half), median km and how many cars. One price per car
 (its latest), used cars only. **Prices** on Home shows them; each car's
@@ -122,6 +122,18 @@ and the FG MkII model code 18235. The reference lives in
 `data\sources\reference.json` on the laptop, never on GitHub;
 `python -m falconoath reference` lists it.
 
+## The AU
+
+The AU (1998-2002) has its own fault codes, plate codes and specs, but no
+manual of yours behind them yet. They come from the
+[AU Falcon SPUD Project](https://digi-ron.github.io/AU-Falcon-SPUD-Project/),
+an enthusiast reference, so each is marked **Research**, links to its page
+and is never called factory. Put an AU manual in `manuals\AU` and it's
+searchable like the others.
+
+More fault codes: any `data\sources\dtc-<name>.db` with the same table as
+`dtc.db` is loaded by `python -m falconoath import-dtc`, next to the rest.
+
 ## Factory check (build plate codes)
 
 On any car's page, **Factory check**: choose its trim and type the codes
@@ -144,7 +156,7 @@ More codes can still be ticked from any manual page: open it and press
 
 `setup` (and the listener) make a folder per model:
 
-    manuals\BA  manuals\BF  manuals\FG  manuals\FGX  manuals\General
+    manuals\AU  manuals\BA  manuals\BF  manuals\FG  manuals\FGX  manuals\General
     (each model also has a Brochures folder, for sales brochures)
 
 Copy PDFs in (subfolders are fine; press **M** in the listener window to open

@@ -61,7 +61,7 @@ def collect(dbpath: Path | None = None) -> dict:
         dtc = [list(r) for r in c.execute(
             f"SELECT {', '.join(DTC_COLS)} FROM dtc ORDER BY code, model, id")]
         src = [dict(zip(("file", "sha256", "imported_at", "rows"), r)) for r in c.execute(
-            "SELECT file, sha256, imported_at, rows FROM dtc_sources ORDER BY id DESC LIMIT 1")]
+            "SELECT file, sha256, imported_at, rows FROM dtc_sources ORDER BY file LIKE 'dtc-%', id DESC LIMIT 1")]
         schema = db.schema_version(c)
         cars, scans, applied, logs = [], [], [], []
         if schema >= 2:

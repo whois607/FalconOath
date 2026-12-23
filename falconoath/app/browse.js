@@ -66,11 +66,12 @@ function brochuresFor(model) {
   if (!LIB) return [];
   return LIB.manuals.filter(m => m.brochure && (!model || m.folder === model || m.folder === "General"));
 }
-const broModel = (m, q) => ["BA", "BF", "FG", "FGX"].includes(m.folder) ? m.folder
-  : ["BA", "BF", "FG", "FGX"].includes(q) ? q : ["BA", "BF", "FG", "FGX"].includes(model()) ? model() : "FG";
+const isModel = k => PRICE_MODELS.some(([m]) => m === k);
+const broModel = (m, q) => isModel(m.folder) ? m.folder : isModel(q) ? q : isModel(model()) ? model() : "FG";
 
 /* the page a fact came from, as a link to it */
 function srcLink(x) {
+  if (x.research && x.url) return `<a class="chip warn rsch" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" title="${esc(x.research)}">Research</a>`;
   if (x.research) return `<span class="chip warn rsch" title="${esc(x.research)}">Research</span>`;
   const m = LIB && LIB.bySha.get(x.doc_sha);
   return m ? `<a class="src" href="#/manual/${x.doc_sha}?p=${x.page}" title="${esc(m.title)}, page ${x.page}">p ${esc(x.page)}</a>`
@@ -146,7 +147,7 @@ function codesCardHtml(T, model) {
 const specsOf = model => refData().specs.filter(s => s.model === model);
 function specsLineHtml(model) {
   const n = specsOf(model).length;
-  return n ? `<a class="card pline codesline" href="#/specs?m=${model}"><b>Service specs</b><span class="faint">${n} from your manuals: oils, capacities, plugs, torques${model === "FGX" ? ", tyre pressures" : ""}</span>${CHEV}</a>` : "";
+  return n ? `<a class="card pline codesline" href="#/specs?m=${model}"><b>Service specs</b><span class="faint">${n} ${model === "AU" ? "researched: power, sizes, tyres, service intervals" : `from your manuals: oils, capacities, plugs, torques${model === "FGX" ? ", tyre pressures" : ""}`}</span>${CHEV}</a>` : "";
 }
 function refNotesHtml(model) {
   return refData().notes.filter(n => n.model === model).map(n => `<p class="note">${esc(n.text)} ${srcLink(n)}</p>`).join("");
@@ -166,7 +167,8 @@ route("/specs", { tab: "home", back: true, wide: true, title: r => `${modelName(
   const m = PRICE_MODELS.some(([k]) => k === r.q.m) ? r.q.m : "FG";
   const body = specsHtml(m, null);
   return `<div class="card"><div class="seg">${PRICE_MODELS.map(([k, l]) => `<a class="segbtn${m === k ? " on" : ""}" href="#/specs?m=${k}">${l}</a>`).join("")}</div>
-    <p class="note">Read from your own workshop manuals${m === "FGX" ? ", owner's manual and brochure" : ""}; each links to its page. A car's page shows the ones that fit it.</p>${refNotesHtml(m)}</div>
+    <p class="note">${m === "AU" ? "Research: you have no AU manual yet, so check anything that matters; each links to its source."
+      : `Read from your own workshop manuals${m === "FGX" ? ", owner's manual and brochure" : ""}; each links to its page.`} A car's page shows the ones that fit it.</p>${refNotesHtml(m)}</div>
     ${body ? `<div class="card">${body}</div>` : `<div class="card"><p class="sub">Nothing built in for the ${esc(modelName(m))} yet.</p></div>`}`;
 });
 

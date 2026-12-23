@@ -29,6 +29,7 @@
   // words to look for (not facts): Falcon and FPV trim names of each generation
   const FPV = ["GT", "GT-P", "GT-E", "GS", "F6", "F6 Typhoon", "F6 Tornado", "F6E", "Pursuit", "Super Pursuit", "Force 6", "Force 8", "GT Cobra", "Cobra"];
   const TRIM_WORDS = {
+    AU: ["Forte", "Futura", "Falcon S", "SR", "Fairmont", "Fairmont Ghia", "XR6", "XR6 VCT", "XR8", "XL", "XLS", "TE50", "TS50", "TL50", "Fairlane", "Fairlane Ghia", "LTD"],
     BA: ["XT", "XL", "XLS", "XR6", "XR6 Turbo", "XR8", "Futura", "Fairmont", "Fairmont Ghia", "RTV", "Super Cab"].concat(FPV),
     BF: ["XT", "XL", "XLS", "XR6", "XR6 Turbo", "XR8", "Futura", "Fairmont", "Fairmont Ghia", "G6", "G6E", "G6E Turbo", "RTV", "Super Cab"].concat(FPV),
     FG: ["XT", "XR6", "XR6 Turbo", "XR8", "G6", "G6E", "G6E Turbo", "R6", "Super Cab"].concat(FPV),
@@ -59,7 +60,7 @@
   const ROMAN = { I: "", II: "MkII", III: "MkIII" };
   function seriesNames(text) {
     const out = new Set(), t = String(text || "");
-    const re = /\b(BA|BF|FG)\s?(?:Mk|Mark|Series)\s?(II|III|2|3)\b/gi;
+    const re = /\b(AU|BA|BF|FG)\s?(?:Mk|Mark|Series)\s?(II|III|2|3)\b/gi;
     let m;
     while ((m = re.exec(t))) out.add(m[1].toUpperCase() + " " + ROMAN[{ 2: "II", 3: "III" }[m[2]] || m[2].toUpperCase()]);
     if (/\bFG\s?X\b/.test(t)) out.add("FG X");

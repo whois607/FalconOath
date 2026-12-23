@@ -19,8 +19,9 @@
   "use strict";
   const low = s => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
   const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-  // Ford's build month letters: two years in a row, then over again (general Ford knowledge, not from your manuals)
-  const MONTH_1 = "JUMPBRAGCKDE", MONTH_2 = "LYSTJUMPBRAG";
+  // Ford's build month letters: 16 of them in a ring, carrying on from month to month and year to year
+  // (B is January 2000), so a letter means one month in each year and some letters none (research, not your manuals)
+  const RING = "BRAGCKDELYSTJUMP";
   const PLANTS = { G: "Broadmeadows" };
 
   /* "6FPAAAJGSX8Y00001" -> its parts (null if it isn't a 6FP Falcon VIN) */
@@ -28,10 +29,11 @@
     const s = String(v || "").toUpperCase().replace(/[\s-]/g, "");
     if (!/^6FP[A-Z0-9]{14}$/.test(s)) return null;
     const yc = s[10], mc = s[11];
-    const year = /\d/.test(yc) ? 2000 + +yc : /[A-H]/.test(yc) ? 2010 + "ABCDEFGH".indexOf(yc) : null;
-    const months = [MONTH_1.indexOf(mc), MONTH_2.indexOf(mc)].filter(i => i >= 0).map(i => MONTHS[i]);
+    const year = { W: 1998, X: 1999, Y: 2000 }[yc] || (/[1-9]/.test(yc) ? 2000 + +yc : /[A-G]/.test(yc) ? 2010 + "ABCDEFG".indexOf(yc) : null);
+    const i = RING.indexOf(mc), at = year === null || i < 0 ? -1 : (((i - (year - 2000) * 12) % 16) + 16) % 16;
+    const months = at >= 0 && at < 12 ? [MONTHS[at]] : [];
     return { vin: s, prefix: s.slice(0, 3), source: s[6], plant: s[7], plantName: PLANTS[s[7]] || "", body: s.slice(8, 10),
-             yearChar: yc, year, monthChar: mc, months: Array.from(new Set(months)), serial: s.slice(12) };
+             yearChar: yc, year, monthChar: mc, months, serial: s.slice(12) };
   }
 
   /* an engine's kind from its description */
@@ -68,6 +70,7 @@
     const body = /\bute\b/i.test(bm) ? "ute" : /sedan|wagon|fairlane|ltd/i.test(bm) ? (/wagon/i.test(bm) ? "wagon" : "sedan")
       : trim && trim.body ? trim.body : null;
     return { engine: family(em) || (ef ? family(ef.value) : null), engineFrom: em ? "plate" : ef ? "trim" : null,
+             engineCode: String(car.engine_code || "").toUpperCase(),
              gearbox: gearbox(tm) || (gf && !/\(standard\).*\(option\)/i.test(gf.value) ? gearbox(gf.value) : null),
              body, trim: trim ? trim.name : null, model: car.model || (trim && trim.model) || null };
   }
@@ -86,6 +89,9 @@
     if (/turbo/.test(a)) eng.push("turbo");
     if (/lpg|lpi/.test(a)) eng.push("lpg");
     if (/\bi6\b/.test(a)) eng.push("i6", "turbo", "lpg");
+    // one plate code's own figures (the AU's sixes: "Engine code X")
+    const ec = /\bengine code ([a-z])\b/.exec(a);
+    if (ec && x.engineCode) tells.push(ec[1].toUpperCase() === x.engineCode);
     if (eng.length && x.engine) tells.push(eng.includes(x.engine));
     // gearbox words
     const gb = [];

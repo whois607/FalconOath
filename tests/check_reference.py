@@ -42,6 +42,16 @@ rs = next(f for f in r["facts"] if f.get("research"))
 T.ok(rs["doc_sha"] is None and "Invented" in rs["research"], "a research note has no page, and says what it is")
 T.ok(next(f for f in r["facts"] if f["value"] == "4.0L Test I6" and f["kind"] == "engine")["trim_id"] == "ref:tx-testa", "a trim's facts name it")
 
+# ---- research on a spec, with a link (the AU's: no manual yet)
+d = json.loads(FIX.read_text(encoding="utf-8"))
+d["specs"].append({"model": "AU", "group": "Engine", "label": "Test six", "value": "1kW", "research": "invented", "url": "https://example.test/x"})
+paths.REFERENCE.write_text(json.dumps(d), encoding="utf-8")
+x = reference.collect()
+T.ok(not x["error"] and x["specs"][-1]["url"] == "https://example.test/x" and x["specs"][-1]["doc_sha"] is None, "a spec may be research, with a link", x["error"])
+d["specs"][-1]["url"] = "javascript:alert(1)"
+paths.REFERENCE.write_text(json.dumps(d), encoding="utf-8")
+T.ok("https" in reference.collect()["error"], "a research link that isn't https is refused")
+
 # ---- broken files are refused whole, with the reason
 for label, mut in [("an unknown kind", lambda d: d["facts"][0].update(kind="nonsense")),
                    ("a code with no code", lambda d: d["facts"][6].update(code="")),
@@ -77,7 +87,7 @@ shutil.copyfile(FIX, paths.REFERENCE)
 # ---- schema 6: the engine and gearbox codes on a car
 c = db.connect_ro(paths.DB)
 cols = {x[1] for x in c.execute("PRAGMA table_info(cars)")}
-T.ok(db.schema_version(c) == 6 and {"engine_code", "trans_code"} <= cols, "schema 6: engine and gearbox codes")
+T.ok(db.schema_version(c) >= 6 and {"engine_code", "trans_code"} <= cols, "schema 6: engine and gearbox codes")
 c.close()
 DEV = {"id": "dev1", "name": "test phone"}
 

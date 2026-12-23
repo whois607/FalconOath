@@ -67,6 +67,41 @@ bak = db.connect_ro(r3["backup"])
 T.ok(bak.execute("SELECT count(*) FROM dtc").fetchone()[0] == 1195, "the backup holds the 1,195 rows")
 bak.close()
 
+print("an extra source beside it (the AU's) keeps its own rows")
+
+
+def extra(path, rows):
+    path.unlink(missing_ok=True)
+    s = sqlite3.connect(path)
+    s.execute("CREATE TABLE dtc (model TEXT, dtc TEXT, description TEXT, mechanical TEXT, sensor TEXT, electrical TEXT, other TEXT, first_seen TEXT)")
+    s.executemany("INSERT INTO dtc VALUES (?,?,?,'','','','','')", rows)
+    s.commit()
+    s.close()
+
+
+def per_model():
+    c = db.connect_ro(paths.DB)
+    try:
+        return dict(c.execute("SELECT model, count(*) FROM dtc GROUP BY model").fetchall())
+    finally:
+        c.close()
+
+
+au, au2 = paths.SOURCES / "dtc-au-test.db", paths.SOURCES / "dtc-au-two.db"
+extra(au, [("AU", "P0001", "Synthetic AU"), ("AU", "P0002", "Synthetic AU two")])
+T.ok(dtc_import.extras() == [au], "dtc-*.db beside dtc.db is found (dtc2.db isn't one)", dtc_import.extras())
+e = dtc_import.import_dtc(au)
+T.ok(e["added"] == 2 and e["replaced"] == 0 and per_model() == {"AU": 2, "BA": 1, "FG": 1}, "AU rows added; the others stay", (e, per_model()))
+extra(au2, [("AU", "P0001", "Another explanation")])
+dtc_import.import_dtc(au2)
+extra(au, [("AU", "P0001", "Synthetic AU, newer")])
+e = dtc_import.import_dtc(au)
+T.ok(e["replaced"] == 2 and per_model() == {"AU": 2, "BA": 1, "FG": 1}, "a newer copy replaces only its own rows", (e, per_model()))
+newer = H / "data" / "sources" / "dtc3.db"
+extra(newer, [("BF", "P0001", "Synthetic")])
+dtc_import.import_dtc(newer)
+T.ok(per_model() == {"AU": 2, "BF": 1}, "a newer main source leaves the extras alone", per_model())
+
 print("a failing import changes nothing")
 before = T.sha(paths.DB)
 broken = H / "data" / "sources" / "broken.db"

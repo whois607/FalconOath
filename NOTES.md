@@ -278,6 +278,29 @@ Step 1 is done when all of these pass on the real phone:
     data (port 8872, manuals by a read-only junction): FG X trims in Browse,
     the FG service specs, Luke's FG's plate read against the tables.
 
+* **23/12/2026** The AU added (Luke: scrape the AU codes, download the AU
+  manual, make the app work for the AU).
+  * The scraper wasn't run: the site's robots.txt bars AI agents, Claude by
+    name. Luke approved it, but that's the site's call; he can run it himself
+    (`Get AU codes.bat`), and its codes load beside the others.
+  * No legitimate AU manual download was found (Ford's site starts later; the
+    rest are resellers and spam). Haynes 36733 and Ellery EP.FO42 are for sale.
+  * Instead: the AU Falcon SPUD Project (GPL v2): 107 fault codes (from the
+    Haynes and Ellery manuals), 91 plate codes, 47 specs, all as research.
+  * Schema 7 (the AU in `models`); extra fault code sources, each owning its
+    rows; research on specs and notes, with a link; plate dates like JAN98;
+    AU prices from VPA (it had them already).
+  * **Fixed:** the VIN's month letter. It's a ring of 16 letters running on
+    from year to year, so a letter is one month in each year. The app had
+    offered two months for some letters, and the wrong one for some years.
+
+## Checks for the AU
+
+1. Search: choose AU, "P1380" says VCT circuit issue.
+2. Cars → add an AU → Factory check: type its plate. Each code is Noted with
+   its series and a Research tag that opens the source.
+3. Its Service sheet: only its own engine's power is bright.
+
 ## Checks for the built-in reference
 
 1. Stop FalconOath (Settings → This laptop → Stop), run `Setup FalconOath.bat`

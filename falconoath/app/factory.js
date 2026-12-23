@@ -97,7 +97,7 @@ function wireFactory(carId) {
 /* the car's service sheet: its model's built-in specs, fitted to what's known of it */
 function fcContext(c) {
   const T = trimData(), trim = c.trim_id ? T.trims.get(c.trim_id) : null, all = Array.from(T.facts.values());
-  const meaning = (kind, code) => { const L = FO_CHECK.lookup(all, kind, code, c.model, trim ? trim.series : ""); return L.via ? "" : Array.from(new Set(L.hits.filter(x => !x.fact.research).map(x => x.fact.value))).join(" / "); };
+  const meaning = (kind, code) => { const L = FO_CHECK.lookup(all, kind, code, c.model, trim ? trim.series : ""); return L.via ? "" : Array.from(new Set(L.hits.filter(x => !x.fact.research || x.fact.url).map(x => x.fact.value))).join(" / "); };
   return FO_REF.carContext(c, trim, trim ? factsOf(T, trim.id) : [], meaning);
 }
 function serviceSheetHtml(c) {
@@ -106,7 +106,7 @@ function serviceSheetHtml(c) {
   const known = [x.engine ? `${ENG[x.engine]} (from its ${x.engineFrom})` : "", x.gearbox ? GB[x.gearbox] : "", x.body || ""].filter(Boolean);
   return `<div class="card"><details class="more"${LS.get("svc.open") === "1" ? " open" : ""} id="svc"><summary><h2 style="display:inline">Service sheet</h2>
     <span class="faint"> · ${known.length ? esc(known.join(", ")) : "add its engine code or trim to fit it"}</span></summary>
-    ${specsHtml(c.model, x)}<p class="note">From your ${esc(modelName(c.model))} manuals; specs for other engines or gearboxes are dimmed. <a href="#/specs?m=${enc(c.model)}">All ${esc(modelName(c.model))} specs</a></p></details></div>`;
+    ${specsHtml(c.model, x)}<p class="note">${c.model === "AU" ? "Research, not from a manual" : `From your ${esc(modelName(c.model))} manuals`}; specs for other engines or gearboxes are dimmed. <a href="#/specs?m=${enc(c.model)}">All ${esc(modelName(c.model))} specs</a></p></details></div>`;
 }
 
 self.FO_FACTORY_APP = { FC, fcCar, factoryCardHtml, serviceSheetHtml };   // tests

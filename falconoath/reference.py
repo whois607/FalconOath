@@ -4,7 +4,8 @@ It is read by hand from your own manuals and brochures (its maker,
 data/sources/make_reference.py, sits beside it), so it is Ford content and
 lives in data/, never in git. Every trim, fact and spec in it cites a PDF
 (its path under manuals/) and a page; a few facts are research notes
-instead (`research`: what's known and why it isn't from your manuals),
+instead (`research`: where it's from and why it isn't from your manuals,
+with an optional `url`; all of the AU's are, until you have an AU manual),
 and the app never treats those as factory.
 
 collect() checks its shape and turns each citation into the PDF's SHA-256
@@ -25,7 +26,7 @@ from pathlib import Path
 from . import db, paths, trims
 
 FORMAT = "falconoath-ref/1"
-MODELS = ("BA", "BF", "FG", "FGX")
+MODELS = ("AU", "BA", "BF", "FG", "FGX")
 BODIES = ("", "sedan", "ute", "wagon", "cab chassis")
 
 
@@ -49,6 +50,12 @@ def _shas() -> dict[str, str]:
 
 
 def _src(x: dict, shas: dict) -> dict:
+    """Where an entry is from: a page of a PDF, or a research note (no page)."""
+    if x.get("research"):
+        url = _s(x.get("url"), 300)
+        if url and not url.startswith("https://"):
+            raise Bad(f"a research link must be https: {url!r}")
+        return {"research": _s(x["research"], 600), "doc_sha": None, "page": None, **({"url": url} if url else {})}
     s = x.get("src")
     if not isinstance(s, dict) or not s.get("doc") or not isinstance(s.get("page"), int) or s["page"] < 1:
         raise Bad("every entry needs a source (doc and page), or a research note")
@@ -103,10 +110,7 @@ def _check(raw: dict, shas: dict) -> dict:
             raise Bad(f"fact {i}: a {kind} needs its code")
         x = {"id": f"ref:f{i}", "model": _model(f["model"]), "series": _s(f.get("series"), 40), "trim_id": trim,
              "kind": kind, "label": _s(f.get("label"), 200), "value": _s(f["value"], 300), "code": code, "builtin": True}
-        if f.get("research"):
-            x.update(research=_s(f["research"], 600), doc_sha=None, page=None)
-        else:
-            x.update(_src(f, shas))
+        x.update(_src(f, shas))
         out_f.append(x)
     out_s = []
     for i, s in enumerate(raw.get("specs") or []):

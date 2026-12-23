@@ -214,9 +214,18 @@ ok(run({ paint_code: "A1" }, null).checks.find(x => x.id === "paint_code").verdi
 
 /* ---- lib/reference.js and the checker on the built-in reference (invented codes) */
 const V1 = REF.vin("6fpaaajgsx8y00001");
-ok(V1 && V1.body === "SX" && V1.plantName === "Broadmeadows" && V1.year === 2008 && V1.months.join() === "February" && V1.serial === "00001",
+ok(V1 && V1.body === "SX" && V1.plantName === "Broadmeadows" && V1.year === 2008 && V1.months.join() === "October" && V1.serial === "00001",
    "vin: body, plant, year digit, month letter, serial " + JSON.stringify(V1));
-ok(REF.vin("6FPAAAJGSXEJ00001").year === 2014 && REF.vin("6FPAAAJGSXEJ00001").months.join() === "January,May", "vin: a year letter (E 2014); J is January or May");
+ok(REF.vin("6FPAAAJGSXEJ00001").year === 2014 && REF.vin("6FPAAAJGSXEJ00001").months.join() === "May"
+   && REF.vin("6FPAAAJGSXEY00001").months.join() === "February", "vin: a year letter (E 2014); its J is May, its Y February");
+{ // the ring of month letters, against the AU years as published (W 1998 from July ... 2 2002 to September)
+  const AUV = { W: "??????MPBRAG", X: "CKDELYSTJUMP", Y: "BRAGCKDELYST", 1: "JUMPBRAGCKDE", 2: "LYSTJUMPB???" }, Y = { W: 1998, X: 1999, Y: 2000, 1: 2001, 2: 2002 };
+  let bad = 0;
+  Object.keys(AUV).forEach(y => AUV[y].split("").forEach((c, i) => { if (c === "?") return;
+    const v = REF.vin("6FPAAAJGSW" + y + c + "00001"); if (!v || v.year !== Y[y] || v.months.join() !== REF.MONTHS[i]) bad++; }));
+  ok(bad === 0, "vin: every AU year and month letter decodes to its month " + bad);
+  ok(REF.vin("6FPAAAJGSWWI00001").months.length === 0 && REF.vin("6FPAAAJGSWXB00001").months.length === 0, "vin: a letter that isn't a month in that year gives none");
+}
 ok(REF.vin("1FAAAAJGSX8Y00001") === null && REF.vin("6FPAAA") === null, "vin: not a 6FP VIN of 17 is null");
 ok(REF.family("4.0L DOHC VCT Turbo I6") === "turbo" && REF.family("5.0L 32V supercharged V8") === "v8" && REF.family("EcoLPi 4.0L I6 (dedicated LPG)") === "lpg"
    && REF.family("2.0L EcoBoost I4 (turbo, petrol)") === "eco" && REF.family("4.0L DOHC VCT I6") === "i6" && REF.family("") === null, "family: engines by kind");
@@ -244,12 +253,25 @@ ok(vd(runF({ engine_code: "T" }, null)).engine_code === "info", "checker: withou
 RR = runF({ paint_code: "ZQ" });
 ok(vd(RR).paint_code === "info" && /^Research, not from your manuals: made up/.test(RR.checks.find(x => x.id === "paint_code").note) && RR.checks.find(x => x.id === "paint_code").src.research,
    "checker: a research meaning is only ever noted, and says so");
-RR = runF({ vin: "6FPAAAJGSX8Y00001", body_code: "SX", build_date: "2008-02" });
+RR = runF({ vin: "6FPAAAJGSX8Y00001", body_code: "SX", build_date: "2008-10" });
 ok(vd(RR).vin === "good" && /Broadmeadows/.test(RR.checks.find(x => x.id === "vin").note) && vd(RR).vin_date === "info" && /Agrees with the build date/.test(RR.checks.find(x => x.id === "vin_date").note),
    "checker: the VIN's body agrees with the plate; its date letters agree with the build date (noted, research) " + JSON.stringify(vd(RR)));
 RR = runF({ vin: "6FPAAAJGSX8Y00001", body_code: "UX", build_date: "2009-05" });
 ok(vd(RR).vin === "bad" && /Doesn't match the build date/.test(RR.checks.find(x => x.id === "vin_date").note), "checker: a VIN body that isn't the plate's doesn't fit; a date that disagrees is said");
 ok(vd(runF({ vin: "1FAAAAJGSX8Y00001" })).vin === "warn", "checker: not a 6FP VIN is to check");
+{ // an AU: only research known (invented)
+  const rs = { research: "made up", url: "https://example.test/", doc_sha: null, page: null };
+  const AF = [cf("a1", "AU", "bodycode", "SX", "Sedan", rs), cf("a2", "AU", "enginecode", "X", "4.0L I6 HP", Object.assign({ label: "red cover" }, rs)), cf("a3", "BA", "paintcode", "Q9", "Later Blue")];
+  const A = C.check({ car: { model: "AU", vin: "6FPAAAJGSXWM00001", body_code: "SX", engine_code: "X", paint_code: "Q9", build_date: "1998-07" }, trim: null, facts: AF, models: [["AU", "AU", 1998, 2002, "AU"]] });
+  ok(vd(A).vin === "info" && vd(A).body_code === "info" && vd(A).engine_code === "info" && vd(A).build_date === "good" && vd(A).paint_code === "info",
+     "checker: an AU known only from research is noted, never factory " + JSON.stringify(vd(A)));
+  ok(A.checks.find(x => x.id === "engine_code").note === "red cover", "checker: linked research shows its label; the source is behind the tag");
+  ok(/Agrees with the build date/.test(A.checks.find(x => x.id === "vin_date").note), "checker: an AU VIN's W M is July 1998");
+  ok(C.month("JUL98") === "1998-07" && C.month("jan 02") === "2002-01" && C.month("7/98") === "1998-07" && C.month("XYZ98") === null, "month: as an AU plate stamps it");
+  const cx = REF.carContext({ model: "AU", engine_code: "X" }, null, [], () => "4.0L I6 HP");
+  ok(REF.relevant({ applies: "Engine code X" }, cx) === true && REF.relevant({ applies: "Engine code H" }, cx) === false && REF.relevant({ applies: "V8" }, cx) === false,
+     "relevant: one engine code's own figures");
+}
 
 /* ---- the app's screens */
 function makeCtx(store) {
@@ -288,7 +310,7 @@ function check(ctx, hash, label, must) {
   return html;
 }
 
-const MODELS = ["ALL", "BA", "BF", "FG", "FGX"];
+const MODELS = ["ALL", "AU", "BA", "BF", "FG", "FGX"];
 /* ---- the built-in reference (the invented fixture) on screen */
 ok(snap.ref && snap.ref.trims.length === 2 && snap.ref.specs.length === 4, "the snapshot has the fixture reference");
 {
@@ -302,6 +324,11 @@ ok(snap.ref && snap.ref.trims.length === 2 && snap.ref.specs.length === 4, "the 
   const sp = check(rc, "#/specs?m=FG", "ref", "9W-99 test oil");
   ok(sp.includes("Engine oil") && sp.includes("A made-up note"), "the specs page groups them, with the model's notes");
   check(rc, "#/specs?m=BA", "ref", "Nothing built in for the BA");
+  const RS = JSON.parse(JSON.stringify(snap)); RS.ref.specs.push({ id: "ref:s9", model: "AU", group: "Engine", label: "Test six", value: "1kW", applies: "", research: "made <up>", url: "https://example.test/x", doc_sha: null, page: null });
+  rc.FO.useSnapshot(RS);
+  ok(check(rc, "#/specs?m=AU", "ref", "Test six").includes('href="https://example.test/x" target="_blank" rel="noopener noreferrer"') && check(rc, "#/browse?m=AU", "ref").includes("researched"),
+     "AU specs are marked research, with a link to the source");
+  rc.FO.useSnapshot(snap);
   check(rc, "#/browse?m=FG", "ref", "Service specs");
   const fgCar = (snap.cars || []).find(x => x.model === "FG");
   ok(!!fgCar, "the snapshot has an FG car for the service sheet");

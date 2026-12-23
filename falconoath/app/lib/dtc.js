@@ -7,7 +7,7 @@
    index(snap)            -> an index object built once per snapshot
    search(ix, q, model)   -> [{code, rows, how}] best first
    lookup(ix, code, model)-> {code, rows, others, viaModel, fallback}
-   model codes: "ALL", "BA", "BF", "FG", "FGX" (FG X uses FG's rows) */
+   model codes: "ALL", "AU", "BA", "BF", "FG", "FGX" (FG X uses FG's rows) */
 (function (root) {
   "use strict";
   const CODE_RE = /^([PBCU])([0-9A-F]{4})$/;

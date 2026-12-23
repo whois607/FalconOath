@@ -26,7 +26,7 @@ MIGRATIONS: list[tuple[int, str]] = [
     (1, """
     CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);
     CREATE TABLE models (
-        code TEXT PRIMARY KEY,          -- BA, BF, FG, FGX
+        code TEXT PRIMARY KEY,          -- AU, BA, BF, FG, FGX
         name TEXT NOT NULL,             -- shown: BA, BF, FG, FG X
         year_from INTEGER, year_to INTEGER,
         dtc_model TEXT NOT NULL,        -- whose DTC rows it uses (FGX -> FG)
@@ -173,6 +173,10 @@ MIGRATIONS: list[tuple[int, str]] = [
     -- that the app knows what they mean (the reference from your manuals).
     ALTER TABLE cars ADD COLUMN engine_code TEXT NOT NULL DEFAULT '';
     ALTER TABLE cars ADD COLUMN trans_code TEXT NOT NULL DEFAULT '';
+    """),
+    (7, """
+    -- the AU Falcon (its own fault codes: data/sources/dtc-*.db)
+    INSERT INTO models VALUES ('AU', 'AU', 1998, 2002, 'AU', 0);
     """),
 ]
 SCHEMA_VERSION = MIGRATIONS[-1][0]

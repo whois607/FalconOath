@@ -6,10 +6,10 @@
    manual's title come first. Used by the app and by tests/js_check.js. */
 (function (root) {
   "use strict";
-  const FOLDERS = [["BA", "BA"], ["BF", "BF"], ["FG", "FG"], ["FGX", "FG X"], ["General", "General"]];
+  const FOLDERS = [["AU", "AU"], ["BA", "BA"], ["BF", "BF"], ["FG", "FG"], ["FGX", "FG X"], ["General", "General"]];
   // which folders a model reads: its own, then General. FG X also reads FG's
   // (most FG X workshop procedures are the FG's), like the fault codes.
-  const FOR_MODEL = { ALL: null, BA: ["BA", "General"], BF: ["BF", "General"], FG: ["FG", "General"],
+  const FOR_MODEL = { ALL: null, AU: ["AU", "General"], BA: ["BA", "General"], BF: ["BF", "General"], FG: ["FG", "General"],
                       FGX: ["FGX", "FG", "General"] };
   const MAX_HITS = 300;
 
@@ -85,7 +85,8 @@
   /* For one car: its own model's manuals (and General) first; if they have
      nothing, the nearest generation that does. Returns {hits, via}: via is
      null when the hits are the car's own, else the model they came from. */
-  const NEAR = { BA: ["BF", "FG", "FGX"], BF: ["BA", "FG", "FGX"], FG: ["FGX", "BF", "BA"], FGX: ["FG", "BF", "BA"] };
+  // the AU falls back to the BA (the same platform, though other engines); nothing falls back to the AU
+  const NEAR = { AU: ["BA"], BA: ["BF", "FG", "FGX"], BF: ["BA", "FG", "FGX"], FG: ["FGX", "BF", "BA"], FGX: ["FG", "BF", "BA"] };
   function searchFor(L, q, model, opts) {
     opts = opts || {};
     const own = search(L, q, Object.assign({}, opts, { model: model || "ALL" }));

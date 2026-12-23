@@ -9,7 +9,7 @@
    (snap.applied), which clears it from the outbox. */
 "use strict";
 const KINDS = [["mine", "Mine"], ["other", "Someone else's"], ["ad", "From an ad"]];
-const CAR_MODELS = [["BA", "BA"], ["BF", "BF"], ["FG", "FG"], ["FGX", "FG X"], ["", "Not sure"]];
+const CAR_MODELS = [["AU", "AU"], ["BA", "BA"], ["BF", "BF"], ["FG", "FG"], ["FGX", "FG X"], ["", "Not sure"]];
 const VIN_RE = /^[A-HJ-NPR-Z0-9]{17}$/;
 const MAX_SCAN = 256 * 1024;
 const BIG = ["manual", "log"];      // outbox kinds whose file goes up in pieces first (manuals.js, pumpUploads)

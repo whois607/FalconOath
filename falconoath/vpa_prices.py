@@ -22,7 +22,7 @@ from pathlib import Path
 
 from . import paths
 
-GEN_MODEL = {"BA": "BA", "BA MkII": "BA", "BF": "BF", "BF MkII": "BF", "BF MkIII": "BF",
+GEN_MODEL = {"AU": "AU", "AU MkII": "AU", "AU MkIII": "AU", "BA": "BA", "BA MkII": "BA", "BF": "BF", "BF MkII": "BF", "BF MkIII": "BF",
              "FG": "FG", "FG MkII": "FG", "FG X": "FGX"}
 NOT_USED = {"new", "new to order", "demo"}
 MIN_PRICE = 500

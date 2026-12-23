@@ -5,7 +5,7 @@
    the middle half (25th-75th percentile), median km and how many cars.
    One price per car (its latest), used cars only. */
 "use strict";
-const PRICE_MODELS = [["BA", "BA"], ["BF", "BF"], ["FG", "FG"], ["FGX", "FG X"]];
+const PRICE_MODELS = [["AU", "AU"], ["BA", "BA"], ["BF", "BF"], ["FG", "FG"], ["FGX", "FG X"]];
 const money = n => n == null ? "–" : "$" + NUM.format(Math.round(n));
 const kmk = n => n == null ? "–" : NUM.format(Math.round(n / 1000)) + "k km";
 const prices = () => (DB && DB.snap.prices && DB.snap.prices.models) ? DB.snap.prices : null;

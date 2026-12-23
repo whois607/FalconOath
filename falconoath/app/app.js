@@ -48,7 +48,7 @@ function useSnapshot(snap) {
   DB = FO_DTC.index(snap);
   if (typeof GARAGE !== "undefined") GARAGE.cache = null;
 }
-const MODELS = [["ALL", "All"], ["BA", "BA"], ["BF", "BF"], ["FG", "FG"], ["FGX", "FG X"]];
+const MODELS = [["ALL", "All"], ["AU", "AU"], ["BA", "BA"], ["BF", "BF"], ["FG", "FG"], ["FGX", "FG X"]];
 function model() { const m = LS.get("model"); return MODELS.some(x => x[0] === m) ? m : "ALL"; }
 const modelName = m => (MODELS.find(x => x[0] === m) || [m, m])[1];
 function modelSeg(cur) {

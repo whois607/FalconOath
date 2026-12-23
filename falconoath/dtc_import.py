@@ -2,9 +2,13 @@
 
 The source is opened read-only and never changed. An import is keyed by the
 source file's SHA-256: the same file twice adds nothing. A different file
-(a newer dtc.db) replaces the DTC rows as a whole, after the usual backup,
-and change_log records how many rows each source had, so it can be undone
-from the backup.
+(a newer dtc.db) replaces the main source's rows as a whole, after the usual
+backup, and change_log records how many rows each source had, so it can be
+undone from the backup.
+
+Extra sources sit beside it as data/sources/dtc-<name>.db (the same table),
+e.g. the AU's. Each keeps its own rows: a newer copy of one replaces only
+what that file gave.
 
 Codes are normalised for lookup and kept as found:
     'P0355 -'    -> code P0355
@@ -64,8 +68,18 @@ def read_source(src: Path) -> list[dict]:
     return out
 
 
+def extras() -> list[Path]:
+    """The extra sources beside dtc.db: dtc-<name>.db."""
+    return sorted(paths.SOURCES.glob("dtc-*.db"))
+
+
+def _owner(name: str) -> str:
+    """Which rows a source file replaces: an extra's own, else the main source's."""
+    return name if name.startswith("dtc-") else "dtc.db"
+
+
 def import_dtc(src: Path | None = None) -> dict:
-    """Import (or skip) the source. Returns a summary dict."""
+    """Import (or skip) one source. Returns a summary dict."""
     src = Path(src or paths.DTC_SOURCE)
     if not src.is_file():
         raise FileNotFoundError(f"no DTC source at {src}")
@@ -75,11 +89,13 @@ def import_dtc(src: Path | None = None) -> dict:
     try:
         seen = c.execute("SELECT id, imported_at FROM dtc_sources WHERE sha256 = ?", (sha,)).fetchone()
         models = {r[0] for r in c.execute("SELECT dtc_model FROM models")}
-        before = c.execute("SELECT count(*) FROM dtc").fetchone()[0]
+        mine = [i for i, f in c.execute("SELECT id, file FROM dtc_sources") if _owner(f) == _owner(src.name)]
+        marks = ",".join("?" * len(mine))
+        before = c.execute(f"SELECT count(*) FROM dtc WHERE source_id IN ({marks})", mine).fetchone()[0]
     finally:
         c.close()
     if seen:
-        return {"ok": True, "skipped": True, "reason": f"already imported on {seen[1]}",
+        return {"ok": True, "skipped": True, "file": src.name, "reason": f"already imported on {seen[1]}",
                 "rows": before, "added": 0, "backup": None}
     rows = read_source(src)
     bad = [r for r in rows if r["model"] not in models]
@@ -87,7 +103,7 @@ def import_dtc(src: Path | None = None) -> dict:
     with db.writing("import-dtc") as (c, bak):
         old = c.execute("SELECT s.id, s.file, s.sha256, count(d.id) FROM dtc_sources s "
                         "LEFT JOIN dtc d ON d.source_id = s.id GROUP BY s.id").fetchall()
-        c.execute("DELETE FROM dtc")
+        c.execute(f"DELETE FROM dtc WHERE source_id IN ({marks})", mine)
         sid = c.execute("INSERT INTO dtc_sources (file, sha256, imported_at, rows) "
                         "VALUES (?, ?, ?, 0)", (src.name, sha, db.now())).lastrowid
         added = 0
@@ -104,7 +120,7 @@ def import_dtc(src: Path | None = None) -> dict:
                           {"id": o[0], "file": o[1], "sha256": o[2], "rows": o[3]} for o in old]},
                       after={"rows": added, "source_id": sid, "file": src.name, "sha256": sha,
                              "backup": bak.name if bak else None})
-    return {"ok": True, "skipped": False, "rows": added, "added": added, "replaced": before,
+    return {"ok": True, "skipped": False, "file": src.name, "rows": added, "added": added, "replaced": before,
             "unknown_models": sorted({r["model"] for r in bad}),
             "source_unchanged": file_sha256(src) == sha,
             "backup": str(bak) if bak else None}

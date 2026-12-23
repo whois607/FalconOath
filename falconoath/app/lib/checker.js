@@ -17,8 +17,8 @@
   const PLATE = [["paint_code", "paintcode", "Paint"], ["trim_code", "trimcode", "Interior trim"],
                  ["body_code", "bodycode", "Body"], ["model_code", "modelcode", "Model code"],
                  ["engine_code", "enginecode", "Engine"], ["trans_code", "transcode", "Gearbox"]];
-  const MODEL_NAME = { BA: "BA", BF: "BF", FG: "FG", FGX: "FG X" };
-  const NEAR = { BA: ["BF", "FG", "FGX"], BF: ["BA", "FG", "FGX"], FG: ["FGX", "BF", "BA"], FGX: ["FG", "BF", "BA"] };
+  const MODEL_NAME = { AU: "AU", BA: "BA", BF: "BF", FG: "FG", FGX: "FG X" };
+  const NEAR = { AU: ["BA", "BF"], BA: ["BF", "AU", "FG", "FGX"], BF: ["BA", "FG", "FGX", "AU"], FG: ["FGX", "BF", "BA", "AU"], FGX: ["FG", "BF", "BA", "AU"] };
   const ABBR = { fmt: "fairmont", fmnt: "fairmont" };       // as the model code tables shorten them
   const BODY_WORDS = ["cab chassis", "sedan", "wagon", "ute"];
 
@@ -92,7 +92,8 @@
       const meaning = names(hits).join(" / ");
       if (!hits.length) { add(field, title, code, "Not in your code tables", "unknown", `Tick the ${title.toLowerCase()} codes on your manual's identification codes page${model ? ` (${mn(model)})` : ""}.`); continue; }
       if (L.via) { add(field, title, code, meaning, "info", `Only in the ${mn(L.via)} tables, not the ${mn(model)}'s: a hint, not a check.${close}`, src); continue; }
-      if (hits.every(x => x.fact.research)) { add(field, title, code, meaning, "info", `Research, not from your manuals: ${src.research}${close}`, src); continue; }
+      if (hits.every(x => x.fact.research)) { add(field, title, code, meaning, "info",
+        (src.url ? Array.from(new Set(hits.map(x => x.fact.label).filter(Boolean))).join(" / ") : `Research, not from your manuals: ${src.research}`) + close, src); continue; }
       if (kind === "enginecode" || kind === "transcode") {
         const fx = kind === "enginecode" ? R.family : R.gearbox, k = kind === "enginecode" ? "engine" : "gearbox";
         const want = (input.trimFacts || []).filter(f => f.kind === k), mine = fx(meaning);
@@ -127,10 +128,11 @@
     const V = car.vin ? R.vin(car.vin) : null;
     if (car.vin && !V) add("vin", "VIN", car.vin, "Not a Ford Australia VIN (6FP...)", "warn", "Check it against the plate: 17 characters, starting 6FP.");
     else if (V) {
-      const bodyHits = lookup(facts, "bodycode", V.body, model, series).hits.filter(x => !x.fact.research), plate = up(car.body_code);
+      const all = lookup(facts, "bodycode", V.body, model, series).hits, known = all.filter(x => !x.fact.research);
+      const bodyHits = known.length ? known : all, plate = up(car.body_code);      // a research meaning is only ever noted
       const bm = names(bodyHits).join(" / ");
       if (plate && zeroO(plate) !== zeroO(V.body)) add("vin", "VIN body", V.body, bm, "bad", `The VIN says body ${V.body}; the plate you typed says ${plate}. One was misread, or the plates don't belong together.`, bodyHits[0] && bodyHits[0].fact);
-      else add("vin", "VIN body", V.body, bm || "Not in the body code tables", bm ? (plate ? "good" : "info") : "unknown",
+      else add("vin", "VIN body", V.body, bm || "Not in the body code tables", bm ? (plate && known.length ? "good" : "info") : "unknown",
         `${V.plantName ? `Built at ${V.plantName} (${V.plant}). ` : ""}${plate ? "Agrees with the plate." : "Characters 9 and 10 of the VIN."}`, bodyHits[0] && bodyHits[0].fact);
       if (V.year || V.months.length) {
         const bdm = /^(\d{4})-(\d{2})$/.exec(car.build_date || ""), when = [V.months.join(" or "), V.year].filter(Boolean).join(" ");
@@ -153,15 +155,19 @@
     return { checks: out, counts };
   }
 
-  /* "06/2010", "6/10", "2010-06" -> "2010-06"; "" if blank; null if not a month */
+  /* "06/2010", "6/10", "2010-06", "JAN98" (as an AU plate has it) -> "2010-06"; "" if blank; null if not a month */
+  const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+  const yy = y => y.length === 2 ? (+y >= 90 ? 1900 : 2000) + +y : +y;
   function month(s) {
     const t = String(s || "").trim();
     if (!t) return "";
     let m = /^(\d{4})-(\d{1,2})$/.exec(t);
     if (m) return +m[2] >= 1 && +m[2] <= 12 ? `${m[1]}-${String(+m[2]).padStart(2, "0")}` : null;
     m = /^(\d{1,2})\s*[\/.\-\s]?\s*(\d{4})$/.exec(t) || /^(\d{1,2})\s*[\/.\-]\s*(\d{2})$/.exec(t);
+    const w = /^([A-Z]{3})[A-Z]*\s*[\/.\-]?\s*(\d{2}|\d{4})$/.exec(t.toUpperCase());
+    if (!m && w && MON.includes(w[1])) m = [t, MON.indexOf(w[1]) + 1, w[2]];
     if (!m || +m[1] < 1 || +m[1] > 12) return null;
-    const y = m[2].length === 2 ? 2000 + +m[2] : +m[2];
+    const y = yy(m[2]);
     return y >= 1995 && y <= 2020 ? `${y}-${String(+m[1]).padStart(2, "0")}` : null;
   }
 

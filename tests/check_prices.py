@@ -29,13 +29,13 @@ car("d", "FG", "XR6", ("2026-08-01", 12000))
 car("e", "FG", "XR6", ("2026-08-01", 300))                                  # a placeholder price: out
 car("f", "FG X", "XR8", ("2026-10-01", 60000), cond="demo")                 # demo: out
 car("g", "FG X", "XR8", ("2026-10-01", 56000), cond=None, km=40000)         # blank condition = used
-car("h", "AU", "XR8", ("2026-10-01", 15000))                                # older Falcon: out
+car("h", "AU", "XR8", ("2026-10-01", 15000))                                # the AU counts
 car("i", "BA MkII", "", ("2026-09-01", 9000))                               # no trim: "Other"
 df = pd.DataFrame(rows)
 df.loc[len(df)] = {"key": "z", "make": "Holden", "model": "Commodore", "generation": "FG", "trim_base": "SS", "condition": "used",
                    "capture_date": pd.Timestamp("2026-10-01"), "price_aud": 1, "odometer_km": 1}
 s = vpa_prices.summarise(df[df.make == "Ford"])
-T.ok(s["cars"] == 6 and set(s["models"]) == {"FG", "FGX", "BA"}, "6 cars: one per car, used, $500+, BA-FG X only", s["cars"])
+T.ok(s["cars"] == 7 and set(s["models"]) == {"AU", "FG", "FGX", "BA"}, "7 cars: one per car, used, $500+, AU-FG X only", s["cars"])
 fg = s["models"]["FG"]
 T.ok(fg["cars"] == 4 and fg["median"] == 20000 and fg["mean"] == 20500, "FG: 4 cars, median 20,000 (latest prices 18k, 22k, 30k, 12k)", fg)
 T.ok(fg["p25"] == 16500 and fg["p75"] == 24000, "the middle half", (fg["p25"], fg["p75"]))
@@ -66,7 +66,7 @@ if (real / "data" / "vpa.db").is_file():
     s = vpa_prices.build()
     after = (vdb.stat().st_size, vdb.stat().st_mtime, T.sha(vdb))
     T.ok(before == after and not (real / "data" / "vpa.db-journal").exists(), "the real vpa.db is untouched by a read (size, date, SHA-256)")
-    T.ok(s["cars"] > 100 and set(s["models"]) <= {"BA", "BF", "FG", "FGX"}
+    T.ok(s["cars"] > 100 and set(s["models"]) <= {"AU", "BA", "BF", "FG", "FGX"}
          and all(d["p25"] <= d["median"] <= d["p75"] for d in s["models"].values()), f"real averages: {s['cars']:,} Falcons, sensible", s["models"].keys())
     T.ok(json.loads((paths.DATA / "prices.json").read_text(encoding="utf-8"))["cars"] == s["cars"], "written to data/prices.json")
 else:

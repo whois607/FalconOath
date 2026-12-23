@@ -1,6 +1,6 @@
 """The manual library (step 3): your own PDFs in manuals/<model>/.
 
-    manuals/BA, BF, FG, FGX, General      drop PDFs in (subfolders are fine)
+    manuals/AU, BA, BF, FG, FGX, General      drop PDFs in (subfolders are fine)
 
 `index()` reads every PDF's text, page by page (pypdf), into data/library.db.
 That file is an index of the PDFs, not recorded data: it can always be
@@ -46,7 +46,7 @@ README = """FalconOath manuals
 
 Put your own PDF manuals and brochures here, in the folder for the model:
 
-    BA, BF, FG, FGX (FG X), or General (anything for every model)
+    AU, BA, BF, FG, FGX (FG X), or General (anything for every model)
 
 Subfolders are fine. FalconOath reads the text of every page so you can
 search it, on the laptop and on your phone (even with no signal). It never
